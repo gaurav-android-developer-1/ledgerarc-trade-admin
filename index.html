@@ -491,6 +491,14 @@ body:has(#toolsPanel.shown){overflow:hidden}
 @media(max-width:980px){.toolColumns .toolEntry{padding-inline:8px;gap:9px}}
 @media(max-width:760px){#toolsPanel{inset:58px 0 54px;display:flex;align-items:flex-end}.toolPaper{width:100%;transform-origin:bottom}.toolColumns{display:block;padding:12px}.toolColumns section+section{border:none;padding-bottom:0}.toolColumns h3{margin:14px 0 5px;padding-left:8px}.toolColumns .toolEntry{padding-block:12px;min-height:48px}header nav{left:0}}
 @media(prefers-reduced-motion:reduce){#toolsPanel,.toolPaper,.shown .toolPaper,.toolToggle svg{transition:none}}
+@media(min-width:761px){
+ header,header nav{height:61px}
+ header{padding-left:24px}
+ aside,.rail{height:calc(100dvh - 117px)}
+ .grid{min-height:calc(100dvh - 117px)}
+ #toolsPanel{top:61px}
+}
+@media(min-width:761px) and (max-width:910px){header{padding-left:10px}header nav>button,header .navmenu>summary{padding-inline:6px}}
 </style><div id="app"></div><script type="module">function check(ok,message='Invalid request',code=400){if(!ok)throw Object.assign(new Error(message),{codeStatus:code})}
 function date(d){
  check(typeof d==='string'&&/^(19|20)\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d),'Invalid date')
@@ -704,7 +712,7 @@ function header(u){
  const p=data?.profile,s=state
  const initials=offline?'GS':u?.name?.split(' ').map(x=>x[0]).join('').slice(0,2)
  const menu=(title,active)=>`<button type="button" data-menu="${title}" data-do="mega:${title}" aria-controls="toolsPanel" aria-expanded="false" class="toolToggle ${active?'current':''}">${title}${ico('down',14)}</button>`
- return `<header>${offline?logo.replace('href="/"','href="#"'):logo}<span class="tagline">LedgerArc · Independent demo</span><nav>${p?menu('Trade',s.tab===2)+menu('Analyse',[0,3,5].includes(s.tab))+`<button data-do="list" class="watchlist">Watchlist <mark>New</mark></button>`+btn('tab:1','Positions',s.tab===1?'current':'')+(p.trades?btn('tab:4','Orders',s.tab===4?'current':''):''):'<a href="/">Daily P&L</a><a href="/me">My P&L</a><a href="/import">Import</a>'}</nav><button type="button" class="outline signButton" data-do="journal">Trade admin</button><details class="account accountDrop"><summary aria-label="Account menu">${ico('user',24)}${ico('down',20)}</summary><div>${[
+ return `<header>${offline?logo.replace('href="/"','href="#"'):logo}<span class="tagline">Verified By Sensibull</span><nav>${p?menu('Trade',s.tab===2)+menu('Analyse',[0,3,5].includes(s.tab))+`<button data-do="list" class="watchlist">Watchlist <mark>New</mark></button>`+btn('tab:1','Positions',s.tab===1?'current':'')+(p.trades?btn('tab:4','Orders',s.tab===4?'current':''):''):'<a href="/">Daily P&L</a><a href="/me">My P&L</a><a href="/import">Import</a>'}</nav><button type="button" class="outline signButton" data-do="journal">Trade admin</button><details class="account accountDrop"><summary aria-label="Account menu">${ico('user',24)}${ico('down',20)}</summary><div>${[
  ['gear','Settings','panel:settings'],['hash','Verified By Sensibull','panel:verified'],['question','FAQ','faq'],['bubble','Help / Support','panel:support'],['globe','About Us','panel:about'],['star','What’s New','panel:news'],['login','Login','panel:login']
  ].map(([icon,label,action])=>`<button type="button" data-do="${action}">${ico(icon)}${label}</button>`).join('')}</div></details></header><div id="toolsPanel" inert><div class="toolPaper"><div class="toolColumns"></div></div></div>`
 }
@@ -761,7 +769,7 @@ function unsharedReport(live){
 function reportShell(p,rail,filters,content){
  const blank=offline&&p.demo&&(state.tab===0||state.tab===1&&!p.positions?.length)
  const s=state
- const banner=`<div class="banner"><strong><svg aria-hidden="true" viewBox="0 0 160 40"><defs><linearGradient id="gstar" x2=".85" y2="1"><stop stop-color="#fff8a6"/><stop offset=".48" stop-color="#edc952"/><stop offset="1" stop-color="#ae6d09"/></linearGradient><path id="shine" d="M0-8 2-2 8-1 3 2 5 8 0 4-6 7-4 1-8-3-2-3Z" fill="url(#gstar)"/></defs><use href="#shine" transform="translate(20 10) rotate(22)"/><use href="#shine" transform="translate(32 32) scale(.49) rotate(-18)"/><use href="#shine" transform="translate(156 11) scale(.56)" opacity=".8"/></svg>SHOWCASE</strong><b> #LedgerArcDemo</b><span>Sample trading profile · Unverified data</span>${btn('tab:'+(s.tab===0?2:0),s.tab===0?'Daily report':'Check it Out Now')}</div>`
+ const banner=`<div class="banner"><strong><svg aria-hidden="true" viewBox="0 0 160 40"><defs><linearGradient id="gstar" x2=".85" y2="1"><stop stop-color="#fff8a6"/><stop offset=".48" stop-color="#edc952"/><stop offset="1" stop-color="#ae6d09"/></linearGradient><path id="shine" d="M0-8 2-2 8-1 3 2 5 8 0 4-6 7-4 1-8-3-2-3Z" fill="url(#gstar)"/></defs><use href="#shine" transform="translate(20 10) rotate(22)"/><use href="#shine" transform="translate(32 32) scale(.49) rotate(-18)"/><use href="#shine" transform="translate(156 11) scale(.56)" opacity=".8"/></svg>SHOWCASE</strong><b>#VerifiedBySensibull</b><span>Showcasing great traders everyday</span>${btn('tab:'+(s.tab===0?2:0),s.tab===0?'Daily report':'Check it Out Now')}</div>`
  return `${banner}<div class="grid${blank?' noShare':''}">${sidebar(p,p.public&&!p.blocked)}<main><div class="tabs">${tabs.slice(0,3).map((t,i)=>btn('tab:'+i,t,s.tab===i?'active':'').replace('>Live Positions','>'+ico('live')+' Live Positions')).join('')}</div>
  <article class="${s.tab===2?'daily':''}"> ${blank||[1,2].includes(s.tab)?'':`<div class="row"><h1>${['Performance','','','Calendar','Trade history','Performance'][s.tab]}</h1><small>${p.days.length?day(p.days[0].date)+' – '+day(p.days.at(-1).date):''}</small></div>${filters}`}${content}${s.tab===2&&s.range!=='All'?btn('range:All','Show all dates'):''}</article></main>
  ${blank?'':`<div class="rail"><div class="entries">${rail||empty('No daily reports')}${pager(p,s)}</div></div>`}</div>
