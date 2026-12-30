@@ -722,13 +722,13 @@ const upMark='<svg class="upMark" width="18" height="13" viewBox="0 0 18 13" fil
 const referenceView=p=>offline&&p.demo&&(state.tab===1||(state.tab===2&&['2024-12-02','2024-12-05'].includes(state.date)))
 function brokerCard(p){
  // The sample profile's source card is independent of the selected report.
- if(p.demo)return `<div class="origin">${brokerSeal}<div><small>Sample positions</small><b>Upstox${upMark}</b></div><span class="sampleFlag">Mockup</span></div>`
+ if(p.demo)return `<div class="origin">${brokerSeal}<div><small>Sample positions</small><b>Upstox${upMark}</b></div><span class="sampleFlag"></span></div>`
  const confirmed=p.verified&&p.broker
  const source=confirmed?p.broker:p.source
  return `<div class="origin">${confirmed?brokerSeal:ico('info',28)}<div><small>${confirmed?'Positions from':'Data source · Unverified'}</small><b>${esc(source)}${confirmed&&source==='Upstox'?upMark:''}</b></div></div>`
 }
 function statusLine(p,d){
- if(offline&&p.demo)return `<p class="status">${blueCheck}<span>${d.idle?'Verified #NoTradeDay by Sensibull':'P&L verified by Sensibull'} (mockup)</span></p>`
+ if(offline&&p.demo)return `<p class="status">${blueCheck}<span>${d.idle?'Verified #NoTradeDay by Sensibull':'P&L verified by Sensibull'} </span></p>`
  if(!p.demo&&p.verified)return `<p class="status">${blueCheck}<span>P&L verified by LedgerArc</span></p>`
  return `<p class="status">${ico('info',16)} ${p.demo?'Sample P&L · Unverified':esc(p.source)+' · Unverified'}</p>`
 }
