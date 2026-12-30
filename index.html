@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LedgerArc • Profile demo</title><!-- Roboto, Copyright 2011 Google Inc. All Rights Reserved. 
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LedgerArc • Profile demo</title><!-- Roboto, Copyright 2011 Google Inc. All Rights Reserved. 
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
@@ -505,6 +505,15 @@ body:has(#toolsPanel.shown){overflow:hidden}
 .rail .entries::-webkit-scrollbar{width:8px}
 .rail footer{display:flex;justify-content:center;align-items:center}
 @media(max-width:990px){.rail .entries{max-height:60dvh}}
+header a.tagline{text-decoration:none;transition:color .2s ease-in-out}header a.tagline:hover{color:#006ce6}
+a.banner{text-decoration:none;cursor:pointer}
+a.banner button{pointer-events:none}
+header nav>button,.grid .tabs button,.toolColumns .toolEntry,.accountDrop button,.grid .day,aside .full,aside .faq,.banner button{transition:color .2s ease-in-out,background-color .2s ease-in-out,border-color .2s ease-in-out}
+header nav>button:hover,header nav .toolToggle:hover,.toolColumns .toolEntry:hover,.accountDrop button:hover,.grid .tabs button:hover,aside .faq:hover,aside .full:hover{background-color:#f4f4f4;color:#006ce6}
+.grid .dayWrap:hover .day:not(.selected){background:#f9f9f9;border-left-color:#006ce6}
+.grid .dayWrap:hover .day span:first-child,.grid .dayWrap:hover .day span:first-child small,.toolEntry:hover>span,.banner:hover button{color:#006ce6}
+.banner:hover button{border-color:#006ce6;background:white}
+@media(prefers-reduced-motion:reduce){header nav>button,.grid .tabs button,.toolColumns .toolEntry,.grid .day,.accountDrop button{transition:none}}
 </style><div id="app"></div><script type="module">function check(ok,message='Invalid request',code=400){if(!ok)throw Object.assign(new Error(message),{codeStatus:code})}
 function date(d){
  check(typeof d==='string'&&/^(19|20)\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d),'Invalid date')
@@ -689,6 +698,26 @@ Object.assign(paths,{
  pulse:'M2 12h4l3-9 6 18 3-9h4',cal:'M3 5h18v16H3zM3 10h18M7 2v5M17 2v5',
  tiles:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7zM16 5h3v3h-3z'
 })
+// Public destinations only. Journal data and manual reports never go to these URLs.
+const official='https://web.sensibull.com'
+const originalProfile=official+'/verified-pnl/fanged-okra'
+const referenceReport=originalProfile+'/IHplIn8OfmaN01'
+const officialTools={
+ Trade:[['option-strategy-builder','trade-options-strategies','expiry-trades','trade-options'],['draft-portfolios','mindful-trading'],['learn-options-strategies','learn-options-trading']],
+ Analyse:[['option-chain','open-interest','open-interest/multistrike-oi','fii-dii-data','live-options-charts','multi-straddle-strangle-charts'],['futures-options-data','options-screener','candlestick-patterns','daily-nifty-analysis'],['implied-volatility-chart','stock-market-calendar','options-screener?view=heatmap']]
+}
+function officialTarget(el){
+ const action=el.dataset.do
+ if(el.closest('header nav'))return {list:official+'/stocks-watchlist','tab:1':official+'/positions','tab:4':official+'/orders'}[action]
+ if(el.closest('.tabs'))return {'tab:0':originalProfile+'/longterm-pnl','tab:1':originalProfile+'/live-positions','tab:2':originalProfile}[action]
+ if(action.startsWith('tool:')){
+  const [key,i,j]=action.slice(5).split('-')
+  return official+'/'+officialTools[key][i][j]
+ }
+ if(action==='faq')return el.closest('aside')?'https://blog.sensibull.com/2022/11/09/verified-profit-and-loss-by-sensibull/':'https://sensibull.freshdesk.com/support/solutions'
+ return {'panel:settings':official+'/profile','panel:verified':official+'/verified-pnl/hall-of-fame','panel:support':official+'/support','panel:about':'https://sensibull.com/about.html','panel:news':'https://blog.sensibull.com/tag/whats-new-in-sensibull','panel:login':official+'/login',watch:referenceReport,copyday:referenceReport}[action]
+}
+
 function megaContents(key){
  const titles=['Tools to predict direction','Find great trades','Others']
  return toolsMenu[key].map((col,i)=>`<section>${key==='Analyse'?'<h3>'+titles[i]+'</h3>':''}${col.map(([title,icon,desc,badge],j)=>`<button class="toolEntry" data-do="tool:${key}-${i}-${j}">${ico(icon,24)}<span>${title}${badge?'<mark class="'+(badge==='Popular'?'popular':'')+'">'+badge+'</mark>':''}${desc?'<small>'+desc+'</small>':''}</span></button>`).join('')}</section>`).join('')
@@ -718,7 +747,7 @@ function header(u){
  const p=data?.profile,s=state
  const initials=offline?'GS':u?.name?.split(' ').map(x=>x[0]).join('').slice(0,2)
  const menu=(title,active)=>`<button type="button" data-menu="${title}" data-do="mega:${title}" aria-controls="toolsPanel" aria-expanded="false" class="toolToggle ${active?'current':''}">${title}${ico('down',14)}</button>`
- return `<header>${offline?logo.replace('href="/"','href="#"'):logo}<span class="tagline">Verified By Sensibull</span><nav>${p?menu('Trade',s.tab===2)+menu('Analyse',[0,3,5].includes(s.tab))+`<button data-do="list" class="watchlist">Watchlist <mark>New</mark></button>`+btn('tab:1','Positions',s.tab===1?'current':'')+(p.trades?btn('tab:4','Orders',s.tab===4?'current':''):''):'<a href="/">Daily P&L</a><a href="/me">My P&L</a><a href="/import">Import</a>'}</nav><button type="button" class="outline signButton" data-do="journal">Trade admin</button><details class="account accountDrop"><summary aria-label="Account menu">${ico('user',24)}${ico('down',20)}</summary><div>${[
+ return `<header>${offline?logo.replace('href="/"','href="https://web.sensibull.com/home"'):logo}<a class="tagline" href="https://web.sensibull.com/verified-pnl/hall-of-fame">Verified By Sensibull</a><nav>${p?menu('Trade',s.tab===2)+menu('Analyse',[0,3,5].includes(s.tab))+`<button data-do="list" class="watchlist">Watchlist <mark>New</mark></button>`+btn('tab:1','Positions',s.tab===1?'current':'')+(p.trades?btn('tab:4','Orders',s.tab===4?'current':''):''):'<a href="/">Daily P&L</a><a href="/me">My P&L</a><a href="/import">Import</a>'}</nav><button type="button" class="outline signButton" data-do="journal">Trade admin</button><details class="account accountDrop"><summary aria-label="Account menu">${ico('user',24)}${ico('down',20)}</summary><div>${[
  ['gear','Settings','panel:settings'],['hash','Verified By Sensibull','panel:verified'],['question','FAQ','faq'],['bubble','Help / Support','panel:support'],['globe','About Us','panel:about'],['star','What’s New','panel:news'],['login','Login','panel:login']
  ].map(([icon,label,action])=>`<button type="button" data-do="${action}">${ico(icon)}${label}</button>`).join('')}</div></details></header><div id="toolsPanel" inert><div class="toolPaper"><div class="toolColumns"></div></div></div>`
 }
@@ -746,13 +775,13 @@ function maskProfileName(name){
  }).join(' ')
 }
 function sidebar(p,can){
- const action=offline?btn('copyday','Share Now','primary'):can?btn('share','Share Now','primary'):'<a class="btn primary" href="/settings">Settings</a>'
+ const action=offline?btn('copyday','Open original','primary'):can?btn('share','Share Now','primary'):'<a class="btn primary" href="/settings">Settings</a>'
  const follow=offline?btn('watch',state.watch?'✓ Following':'Follow','full'):p.owner?'<a class="btn full" href="/settings">Edit profile</a>':btn('follow',p.following?'Unfollow':'Follow','full')
  return `<aside><div class="identity"><div class="avatar">${esc(p.name.split(' ').map(x=>x[0]).join('').slice(0,2))}</div><div><b>${esc(p.name)}</b><small>@${p.slug}</small></div><span class="blue">${ico('bars',22)}</span></div>
  <div class="counts"><div><strong>${state.tab===0||referenceView(p)?'<i class="exampleTick"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="m3 9 4 4 8-8" fill="none" stroke="#119864" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>'+(state.tab===0?'--':'461'):'<i>'+ico('bars')+'</i>'+(p.days.length+(p.demo&&state.range==='All'?examples.length:0))}</strong><small>${state.tab===0?'Accuracy':referenceView(p)||p.verified?'Days P&L Verified':'Days recorded'}<button type="button" class="daysInfo" aria-label="${state.tab===0?'About accuracy':'About the day count'}" aria-haspopup="dialog" aria-controls="daysDialog" data-do="daysinfo">${ico('info',15)}</button></small></div><div><strong><i>${ico('people')}</i>${Number(p.followers)+(offline&&state.watch?1:0)}</strong><small>Total Followers</small></div></div>
  ${follow.replace('>Follow<','>'+ico('people',15)+' Follow<')}<section class="ident"><button type="button" class="idInfo" data-do="idinfo" aria-haspopup="dialog" aria-controls="idDialog">Sensibull ID ${ico('info',15)}</button><div class="id">fanged-okra</div><b>${p.demo?'Full Name':'Profile created'}</b><div>${p.demo?esc(maskProfileName(p.name)):day(p.created)}</div>
  ${state.tab===0?'':brokerCard(p)}</section>
- <section class="sharebox"><span>${offline?'Join the movement.<br>Share your verified P&L':can?'Share this public P&L profile':'Profile is private'}</span>${action}</section><button type="button" data-do="faq" class="faq"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="6.8"/><path d="M6 6a2 2 0 1 1 3 1.75Q8 8.25 8 9.5M8 11v1" stroke-width="1.4"/></svg>Read FAQ</button></aside>`
+ <section class="sharebox"><span>${offline?'Profile demo<br>View on Sensibull':can?'Share this public P&L profile':'Profile is private'}</span>${action}</section><button type="button" data-do="faq" class="faq"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="6.8"/><path d="M6 6a2 2 0 1 1 3 1.75Q8 8.25 8 9.5M8 11v1" stroke-width="1.4"/></svg>Read FAQ</button></aside>`
 }
 function unsharedReport(live){
  const monitor=`<svg class="monitorArt" viewBox="0 0 100 126" aria-hidden="true">
@@ -776,7 +805,7 @@ function unsharedReport(live){
 function reportShell(p,rail,filters,content){
  const blank=offline&&p.demo&&(state.tab===0||state.tab===1&&!p.positions?.length)
  const s=state
- const banner=`<div class="banner"><strong><svg aria-hidden="true" viewBox="0 0 160 40"><defs><linearGradient id="gstar" x2=".85" y2="1"><stop stop-color="#fff8a6"/><stop offset=".48" stop-color="#edc952"/><stop offset="1" stop-color="#ae6d09"/></linearGradient><path id="shine" d="M0-8 2-2 8-1 3 2 5 8 0 4-6 7-4 1-8-3-2-3Z" fill="url(#gstar)"/></defs><use href="#shine" transform="translate(20 10) rotate(22)"/><use href="#shine" transform="translate(32 32) scale(.49) rotate(-18)"/><use href="#shine" transform="translate(156 11) scale(.56)" opacity=".8"/></svg>SHOWCASE</strong><b>#VerifiedBySensibull</b><span>Showcasing great traders everyday</span>${btn('tab:'+(s.tab===0?2:0),s.tab===0?'Daily report':'Check it Out Now')}</div>`
+ const banner=`<a class="banner" href="https://web.sensibull.com/verified-pnl/hall-of-fame"><strong><svg aria-hidden="true" viewBox="0 0 160 40"><defs><linearGradient id="gstar" x2=".85" y2="1"><stop stop-color="#fff8a6"/><stop offset=".48" stop-color="#edc952"/><stop offset="1" stop-color="#ae6d09"/></linearGradient><path id="shine" d="M0-8 2-2 8-1 3 2 5 8 0 4-6 7-4 1-8-3-2-3Z" fill="url(#gstar)"/></defs><use href="#shine" transform="translate(20 10) rotate(22)"/><use href="#shine" transform="translate(32 32) scale(.49) rotate(-18)"/><use href="#shine" transform="translate(156 11) scale(.56)" opacity=".8"/></svg>SHOWCASE</strong><b>#VerifiedBySensibull</b><span>Showcasing great traders everyday</span><button type="button" tabindex="-1">Check it Out Now</button></a>`
  return `${banner}<div class="grid${blank?' noShare':''}">${sidebar(p,p.public&&!p.blocked)}<main><div class="tabs">${tabs.slice(0,3).map((t,i)=>btn('tab:'+i,t,s.tab===i?'active':'').replace('>Live Positions','>'+ico('live')+' Live Positions')).join('')}</div>
  <article class="${s.tab===2?'daily':''}"> ${blank||[1,2].includes(s.tab)?'':`<div class="row"><h1>${['Performance','','','Calendar','Trade history','Performance'][s.tab]}</h1><small>${p.days.length?day(p.days[0].date)+' – '+day(p.days.at(-1).date):''}</small></div>${filters}`}${content}${s.tab===2&&s.range!=='All'?btn('range:All','Show all dates'):''}</article></main>
  ${blank?'':`<div class="rail"><div class="entries" tabindex="0" aria-label="Daily report history">${rail||empty('No daily reports')}</div>${pager(p,s)}</div>`}</div>
@@ -1001,6 +1030,13 @@ function mount(el){
  root.querySelectorAll?.('header details[open]').forEach(x=>{if(!x.contains(e.target))x.open=false})
  const action=e.target.closest('[data-do]')?.dataset.do;if(!action)return
  if(action==='journal')return location.assign('./admin.html')
+ const destination=officialTarget(e.target.closest('[data-do]'))
+ if(destination){
+  e.preventDefault()
+  if(e.metaKey||e.ctrlKey)window.open(destination,'_blank','noopener,noreferrer')
+  else location.assign(destination)
+  return
+ }
  let [k,v,id]=action.split(':'),s=state,p=data.profile
  try{
  const accountMenu=root.querySelector('.accountDrop')
