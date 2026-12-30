@@ -1,0 +1,17 @@
+/* Shared by the dashboard and journal. Keep it independent of the app render cycle. */
+.demoWatermark {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-24deg);
+  z-index: 2147483646;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  color: rgba(71, 85, 105, .19);
+  font: 900 min(26vw, 33vh, 184px)/1 Arial, sans-serif;
+  letter-spacing: .07em;
+  white-space: nowrap;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}

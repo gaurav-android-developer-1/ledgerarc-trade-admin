@@ -12,6 +12,7 @@ Record closed equity, futures and options trades, then review daily P&L, calenda
 
 | To change | Open | Look for |
 | --- | --- | --- |
+| Centered DEMO overlay on both pages | [watermark.css](watermark.css) | Test at desktop and phone widths. The overlay ignores pointer events. |
 | Homepage, tabs and menus | [index.html](index.html) | Inline styles and module. Search for `header`, `profile` and `mount` |
 | Sample reports | [index.html](index.html) | `demo`, `contracts` and `noTradeTimes`. Keep example labels visible. |
 | Journal layout, buttons and input fields | [admin.html](admin.html) | The form with ID `trade` and its input names |
