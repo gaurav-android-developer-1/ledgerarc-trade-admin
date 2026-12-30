@@ -1,6 +1,8 @@
-# LedgerArc · Trade journal
+# LedgerArc · Profile and trade journal
 
-[Open the journal](https://gaurav-android-developer-1.github.io/ledgerarc-trade-admin/)
+[Open the profile demo](https://gaurav-android-developer-1.github.io/ledgerarc-trade-admin/) · [Open the journal](https://gaurav-android-developer-1.github.io/ledgerarc-trade-admin/admin.html)
+
+The homepage is an independent UI demo with sample results. Verification graphics are illustrative. Select **Trade admin** to open the separate journal. Select **LedgerArc** there to return home. Journal entries never populate the demo.
 
 Record closed equity, futures and options trades, then review daily P&L, calendar totals and performance charts. Entries are manual and unverified. This app cannot place orders or verify broker records.
 
@@ -10,7 +12,9 @@ Record closed equity, futures and options trades, then review daily P&L, calenda
 
 | To change | Open | Look for |
 | --- | --- | --- |
-| Page layout, buttons and input fields | [index.html](index.html) | The form with ID `trade` and its input names |
+| Homepage, tabs and menus | [index.html](index.html) | Inline styles and module. Search for `header`, `profile` and `mount` |
+| Sample reports | [index.html](index.html) | `demo`, `contracts` and `noTradeTimes`. Keep example labels visible. |
+| Journal layout, buttons and input fields | [admin.html](admin.html) | The form with ID `trade` and its input names |
 | Colours, spacing and mobile layout | [styles.css](styles.css) | `--blue`, `.metrics`, `.fields` and the 680px media query. The first lines contain embedded fonts. |
 | Trade types, required values or duplicates | [journal.js](journal.js) | `parseTrade` and `validate` |
 | P&L and totals | [journal.js](journal.js) | `paise`, `gross`, `summary` and `report` |
@@ -25,7 +29,7 @@ Clone the repository and run `python3 -m http.server 8000 --bind 127.0.0.1` from
 
 ## Test before publishing
 
-1. Add a fictional Buy trade with 10 units, ₹100 entry, ₹105 exit and ₹2 charges. Expect ₹50 gross and ₹48 net. A Sell with the same values gives −₹50 gross and −₹52 net.
+1. Check the profile tabs and daily reports, then open **Trade admin**. Add a fictional Buy trade with 10 units, ₹100 entry, ₹105 exit and ₹2 charges. Expect ₹50 gross and ₹48 net. A Sell with the same values gives −₹50 gross and −₹52 net.
 2. Leave charges blank. Net stays unknown and reports use gross for that range. Enter zero only when charges are known to be zero.
 3. Test editing, duplicate detection, calendar selection and the mobile layout. Date filters affect totals. Symbol search and side filters affect only the trades table.
 4. Reload to check persistence. Test backup import with disposable data because import replaces the current journal after confirmation.
