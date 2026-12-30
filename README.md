@@ -8,6 +8,19 @@ Record closed equity, futures and options trades, then review daily P&L, calenda
 
 **Privacy** — The site and source are public. There is no login, server database or sync. Records stay in browser local storage. Other pages on the same origin and people using the same browser profile may access them. Keep credentials, personal data, trade backups and account numbers out of GitHub.
 
+## Profiles
+
+Use **New profile** for a separate journal, or **Edit profile** to rename the existing one. The profile picker changes which trades and reports you see. Names and handles appear in shared links. Profiles are local workspaces, not separate logins. Export a backup for each one. Import restores the trades and posts into the currently selected profile. Only share profiles you have permission to manage.
+
+## Daily P&L
+
+1. In the journal choose **Add trade → Save & review day**. Review the total and press **Publish day**. A day with missing fees uses gross P&L for every position.
+2. For a direct amount, choose **Publish day → Manual P&L** and enter a signed rupee amount. Choose **#NoTradeDay** to explicitly report no trades. Choose **P&L not shared** to post a gap without amounts, including at either end of the timeline. Use **Market holiday** to skip a weekday. Holiday dates are visible to recipients in the link data.
+3. **Daily P&L** orders dates newest first. Gaps count Monday through Friday between the earliest entry and today (IST), or the chosen filter boundaries. The app does not fetch exchange calendars. Published days are snapshots. Republish after changing trades.
+4. **Share day** creates a link for one date. **Share timeline** includes the published reports in the date range, including all published reports when no filters are set. The recipient sees a read-only snapshot, separate from the profile demo. Send links only to intended recipients. Anyone with the link can read, forward or alter its contents. Old copies cannot be revoked. No server authentication or broker verification is involved.
+
+Published days use local storage key `ledgerarc.daily.v1` and are included in journal backups. A restore replaces both lists. Use `snapshot`, `sequence`, `dailyRender` and `shareDays` in journal.js to maintain this feature. Test a Monday and Wednesday with an unshared Tuesday, a holiday, negative P&L, a no-trade day, and a shared link in a fresh browser.
+
 ## Editing guide
 
 | To change | Open | Look for |

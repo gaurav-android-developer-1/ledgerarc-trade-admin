@@ -500,6 +500,11 @@ body:has(#toolsPanel.shown){overflow:hidden}
  #toolsPanel{top:61px}
 }
 @media(min-width:761px) and (max-width:910px){header{padding-left:10px}header nav>button,header .navmenu>summary{padding-inline:6px}}
+.rail .entries{position:relative;overflow-y:auto;overscroll-behavior-y:contain;overflow-anchor:none}
+.pageAnchor{height:0;pointer-events:none}
+.rail .entries::-webkit-scrollbar{width:8px}
+.rail footer{display:flex;justify-content:center;align-items:center}
+@media(max-width:990px){.rail .entries{max-height:60dvh}}
 </style><div id="app"></div><script type="module">function check(ok,message='Invalid request',code=400){if(!ok)throw Object.assign(new Error(message),{codeStatus:code})}
 function date(d){
  check(typeof d==='string'&&/^(19|20)\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d),'Invalid date')
@@ -774,7 +779,7 @@ function reportShell(p,rail,filters,content){
  const banner=`<div class="banner"><strong><svg aria-hidden="true" viewBox="0 0 160 40"><defs><linearGradient id="gstar" x2=".85" y2="1"><stop stop-color="#fff8a6"/><stop offset=".48" stop-color="#edc952"/><stop offset="1" stop-color="#ae6d09"/></linearGradient><path id="shine" d="M0-8 2-2 8-1 3 2 5 8 0 4-6 7-4 1-8-3-2-3Z" fill="url(#gstar)"/></defs><use href="#shine" transform="translate(20 10) rotate(22)"/><use href="#shine" transform="translate(32 32) scale(.49) rotate(-18)"/><use href="#shine" transform="translate(156 11) scale(.56)" opacity=".8"/></svg>SHOWCASE</strong><b>#VerifiedBySensibull</b><span>Showcasing great traders everyday</span>${btn('tab:'+(s.tab===0?2:0),s.tab===0?'Daily report':'Check it Out Now')}</div>`
  return `${banner}<div class="grid${blank?' noShare':''}">${sidebar(p,p.public&&!p.blocked)}<main><div class="tabs">${tabs.slice(0,3).map((t,i)=>btn('tab:'+i,t,s.tab===i?'active':'').replace('>Live Positions','>'+ico('live')+' Live Positions')).join('')}</div>
  <article class="${s.tab===2?'daily':''}"> ${blank||[1,2].includes(s.tab)?'':`<div class="row"><h1>${['Performance','','','Calendar','Trade history','Performance'][s.tab]}</h1><small>${p.days.length?day(p.days[0].date)+' – '+day(p.days.at(-1).date):''}</small></div>${filters}`}${content}${s.tab===2&&s.range!=='All'?btn('range:All','Show all dates'):''}</article></main>
- ${blank?'':`<div class="rail"><div class="entries">${rail||empty('No daily reports')}${pager(p,s)}</div></div>`}</div>
+ ${blank?'':`<div class="rail"><div class="entries" tabindex="0" aria-label="Daily report history">${rail||empty('No daily reports')}</div>${pager(p,s)}</div>`}</div>
  <dialog><h2>About this report</h2><p>${p.demo?'The December 2024 archive and selected no-trade dates use reference reports. The verification wording and icons are design examples only. They do not authenticate the data. Long-term analytics use separate simulated trades. No broker has verified these results. ':''}${offline?'Follow is saved for this preview session only. ':''}Select a date in the history list to see its report. Long-term P&L includes charts and date filters.</p><h3>How is profit calculated?</h3><p>Closed trades use signed price change × units, less reported charges. Missing fees switch the range to gross results. Returns use reported capital.</p><h3>Who can verify trades?</h3><p>Only independently reconciled broker records qualify. Manual entries and CSV imports remain unverified.</p>${btn('close','Close','primary')}</dialog><dialog class="aux"></dialog>
 <dialog id="daysDialog" aria-label="${state.tab===0?'About accuracy':'About the day count'}"><button type="button" data-do="daysclose" aria-label="Close" autofocus><svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 4L16 16M16 4L4 16"/></svg></button>
 ${referenceView(p)?'':'<span class="sampleFlag">Unverified sample data</span>'}
@@ -869,11 +874,14 @@ const pages=p=>Math.ceil(p.days.length/25)+(p.demo&&state.range==='All'?1:0)
 const showExamples=p=>p.demo&&state.range==='All'&&state.page===pages(p)-1
 const signedAmount=x=>x==null?'—':(x>0?'+':'')+money(x).replace('₹','').replace('−','-')
 function archive(p,s,d){
- const sample=showExamples(p)
- const list=sample?examples:[...p.days].reverse().slice(s.page*25,s.page*25+25)
+ const list=[...p.days].reverse()
+ if(p.demo&&s.range==='All')list.push(...examples)
+ let index=0
  let html='',month=''
  for(const x of list){
- if(!sample&&month!==x.date.slice(0,7)){month=x.date.slice(0,7);html+='<h3>'+day(x.date,{month:'long',year:'numeric'})+'</h3>'}
+ if(index<p.days.length?index%25===0:index===p.days.length)html+='<div class="pageAnchor"></div>'
+ index++
+ if(!x.sample&&month!==x.date.slice(0,7)){month=x.date.slice(0,7);html+='<h3>'+day(x.date,{month:'long',year:'numeric'})+'</h3>'}
  const time=x.time||(x.idle&&p.demo?noTradeTimes[x.date]:'')
  html+=`<div class="dayWrap"><button class="day ${x.date===d?.date?'selected':''}" data-do="day:${x.date}"><span><b>${x.date.slice(-2)}</b> ${day(x.date,{month:'short'})}<small>${day(x.date,{weekday:'long'})}${time?', '+time:''}</small></span>${x.idle?'<span class="blue">#NoTradeDay</span>':`<span class="dailyValue"><small>${!x.sample&&p.basis==='Gross'?'Gross':'Total'} P&L</small><b class="${tone(x.amount)}">${signedAmount(x.amount)}</b></span>`}</button>${helpButton(x)}</div>`
  if(x.gap)html+='<div class="missing">1 trading day P&amp;L not shared</div>'
@@ -919,17 +927,40 @@ function profile(p){
  else content=`<div class="card"><div class="row"><div><small>${p.basis} P&L</small><div class="hero ${tone(a.total)}">${money(a.total)}</div></div><div>${metric('Win rate',a.rate)}</div>${metric('Trading days',a.count)}</div>${plot(p,s)}</div><h2>Performance statistics</h2><div class="card kpis">${[['Realized (gross)',val(a.gross)],['Charges',money(a.fees)],['Net realized',val(a.net)],['Unrealized • latest',val(p.unrealized)],['Winning days',a.wins],['Losing days',a.losses],['Avg. winning day',val(a.avgWin)],['Avg. losing day',val(a.avgLoss)],['Average daily P&L',val(a.avg)],['Best day',val(a.best)],['Worst day',val(a.worst)],['Max drawdown',val(a.dd)],['Profit factor',a.factor],['Avg. daily return',a.ret],['Flat days',a.count-a.wins-a.losses]].map(x=>metric(...x)).join('')}</div>${monthly(p)}`
  return reportShell(p,rail,filters,content)
 }
+// Continuous archive. The numbered controls jump to date groups without rebuilding the report.
+function jumpArchive(n){
+ const list=root.querySelector('.entries'),anchor=list?.querySelectorAll('.pageAnchor')[n]
+ if(anchor)list.scrollTo({top:anchor.offsetTop,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
+}
+function bindArchive(list,p){
+ const anchors=[...list.querySelectorAll('.pageAnchor')],footer=root.querySelector('.rail footer')
+ if(!footer)return
+ function sync(){
+  const bottom=list.scrollHeight-list.scrollTop<=list.clientHeight+2
+  const n=bottom?anchors.length-1:Math.max(0,anchors.findLastIndex(a=>a.offsetTop<=list.scrollTop+3))
+  if(n===state.page)return
+  state.page=n
+  const buttons=footer.querySelectorAll('button'),input=footer.querySelector('input')
+  if(document.activeElement!==input)input.value=n+1
+  buttons[1].dataset.do='go:'+(n-1);buttons[2].dataset.do='go:'+(n+1)
+  buttons[0].disabled=buttons[1].disabled=n===0
+  buttons[2].disabled=buttons[3].disabled=n===anchors.length-1
+ }
+ list.addEventListener('scroll',sync,{passive:true})
+ sync()
+}
 function render(){
  const {user,profile:p}=data
- const previous=root.querySelector?.('.entries')?.scrollTop||0
+ const previous=root.querySelector?.('.entries')?.scrollTop
  const opened=root.querySelector?.('.tradeDetails')?.open
  root.innerHTML=header(user)+(p?profile(p):data.admin?admin(data.admin):account(path()[0],user,data))+'<div id="toast" role="status" hidden></div>'
  const list=root.querySelector?.('.entries')
- if(list&&previous)list.scrollTop=previous
- else if(list?.querySelector&&innerWidth>760&&p&&showExamples(p)&&state.date){
+ if(list&&previous!=null)list.scrollTop=previous
+ else if(list?.querySelector&&p&&state.tab===2&&state.date){
  const row=list.querySelector('.selected')
  if(row)list.scrollTop=Math.max(0,row.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight+row.offsetHeight+120)
  }
+ if(list&&p)bindArchive(list,p)
  const details=root.querySelector?.('.tradeDetails')
  if(details&&opened)details.open=true
 }
@@ -1029,7 +1060,7 @@ function mount(el){
  if(['follow','moderate','sync'].includes(k)){await api(k,{id:id||p?.id,op:v});await load();return notice('Saved')}
  if(k==='tab'){if(+v===2&&s.range!=='All'){Object.assign(s,{tab:2,from:'',to:'',range:'All',date:null,page:0,tradePage:0});return load()}s.tab=+v;if(+v!==2&&showExamples(p))s.page=0;if(+v===2&&p.demo&&examples.some(x=>x.date===s.date))s.page=pages(p)-1;s.tradePage=0;s.one=null;for(const key of ['query','side','kind','result','instrument'])s[key]=''}
  if(k==='day'){if(s.tab===3)s.page=Math.floor((p.days.length-1-p.days.findIndex(x=>x.date===v))/25);s.date=v;s.tab=2;s.tradePage=0;for(const key of ['query','side','kind','result','instrument'])s[key]=''}
- if(k==='go')s.page=Math.min(pages(p)-1,Math.max(0,+v))
+ if(k==='go')return jumpArchive(Math.min(pages(p)-1,Math.max(0,+v)))
  if(k==='trades')s.tradePage+=+v
  if(k==='sort'){s.desc=s.sort===v?!s.desc:false;s.sort=v}
  if(k==='month')s.month=v
@@ -1042,14 +1073,14 @@ function mount(el){
  }
  render()
  if(k==='day'||k==='tab'){if(location.protocol.startsWith('http')&&location.pathname!=='/offline')window.history.replaceState(null,'',location.pathname+(s.tab===2&&s.date?'?day='+s.date:''));if(innerWidth<=760)root.querySelector('main').scrollIntoView()}
- if(k==='go')root.querySelector('.entries').scrollTop=0
+
  }catch(err){notice(err.message)}
  }
  root.onchange=e=>{
  if(e.target.dataset.key==='largeText'){state.largeText=e.target.checked;root.classList.toggle('largeReport',state.largeText);return}
  if(e.target.dataset.symbol){state.favorites[e.target.checked?'add':'delete'](e.target.dataset.symbol);return}
  let k=e.target.dataset.key;if(!k)return
- if(k==='pageNo'){state.page=Math.max(0,Math.min(pages(data.profile)-1,Math.floor(Number(e.target.value)||1)-1));render();root.querySelector('.entries').scrollTop=0;return}
+ if(k==='pageNo'){const n=Math.max(0,Math.min(pages(data.profile)-1,Math.floor(Number(e.target.value)||1)-1));e.target.value=n+1;e.target.blur();jumpArchive(n);return}
  state[k]=e.target.value;state.tradePage=0
  if(['from','to'].includes(k)){if(state.from&&state.to&&state.from>state.to)return notice('Choose an end date after the start date');Object.assign(state,{range:'',page:0,month:'',date:null});return load()}
  render()

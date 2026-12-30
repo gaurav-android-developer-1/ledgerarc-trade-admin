@@ -95,3 +95,43 @@ nav{gap:16px;font-size:13px}
 dialog{padding:16px}
 }
 
+/* Daily journal and read-only shared reports */
+nav{overflow-x:auto;white-space:nowrap}
+.dayGrid{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:18px;margin-top:18px;border-top:1px solid var(--edge)}
+.dayRail{border-left:1px solid var(--edge);max-height:65vh;overflow:auto}
+.dayDetail{padding-top:22px;min-width:0}
+.dayDetail h2{margin:8px 0 20px}
+.dayLabel{font-size:14px;color:#526781;font-style:italic}
+.dayTotal{font-size:23px;display:block;margin:4px 0 18px}
+.dayPosition{border:1px solid var(--edge);border-radius:9px;margin:14px 0;overflow:hidden;overflow-wrap:anywhere}
+.dayPosition .row{padding:16px}
+.dayPosition table{min-width:495px}
+.dayPosition td,.dayPosition th{padding:10px}
+.dayRail .dayRow{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;gap:6px;padding:13px 12px;border:0;border-bottom:1px solid var(--edge);border-radius:0;border-left:4px solid transparent;font-size:14px}
+.dayRow.on{border-left-color:var(--blue);background:#f3f8ff;color:inherit}
+.dayRow>span+span{text-align:right}
+.dayRow small{display:block;font-size:12px;color:#647185;font-weight:400;margin:3px 0}
+.dayRow>b{color:var(--blue);font-size:12px}
+.dayGap{font-size:12px;font-style:italic;background:#f7f8fa;color:#596477;padding:9px 15px;border-bottom:1px solid var(--edge)}
+.dayGap button{padding:3px 8px}
+.dayActions{margin:16px 0}
+.dayIdle{text-align:center;padding:65px 8px;background:#f6faff;color:var(--blue);font-size:23px;font-weight:600;border-radius:10px}
+.dayIdle p{font-size:14px;font-weight:400}
+#manualInputs{margin:0}
+#shareURL{display:block;width:100%;margin:8px 0}
+#shareCount{margin:16px 0}
+@media(max-width:820px){.dayGrid{grid-template-columns:1fr}.dayRail{border:1px solid var(--edge);max-height:42vh}.dayDetail{padding-top:12px}}
+#profileSwitch{margin-left:8px;max-width:min(320px,70vw)}
+.dayGrid{grid-template-columns:218px minmax(0,1fr) 276px}
+.dailyProfile{padding:20px 14px 20px 0;border-right:1px solid var(--edge);overflow-wrap:anywhere}
+.dailyProfile .row>div{flex:1;min-width:90px}
+.profileAvatar{display:grid;place-items:center;width:43px;height:43px;border:3px solid #2682df;color:#1764bf;border-radius:50%;font-size:16px}
+.profileStats{display:flex;gap:18px;margin:18px 0;padding:16px 0;border-block:1px solid var(--edge)}
+.profileStats p,.dailyProfile p{font-size:12px}
+.manualNote{background:#f1f6fc;color:#41516a;font-size:13px;padding:10px;border-radius:6px}
+.sharedReport main,.sharedReport .head{max-width:1440px}
+.sharedReport .dayGrid{margin-top:0;border-top:none}
+.dayRail{scrollbar-width:thin;scrollbar-color:#a2abb7 transparent;overscroll-behavior:contain}
+.dayRail .dayGap.dayRow{font-size:12px;padding:8px 14px}
+@media(max-width:990px){.dayGrid{grid-template-columns:minmax(0,1fr) 270px}.dailyProfile{grid-column:1/-1;border-right:0;border-bottom:1px solid var(--edge);display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0}.profileStats{margin:0 auto;border:0;padding:0}.dailyProfile .row{max-width:100%}}
+@media(max-width:820px){.dayGrid{grid-template-columns:minmax(0,1fr)}}

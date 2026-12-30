@@ -113,12 +113,215 @@ function validate(list){
  seen.add(key);return {...t,index}
  })
 }
-const $=id=>document.getElementById(id),key='ledgerarc.admin.manual.v1',form=$('trade'),editor=$('editor'),view=$('view')
+// Profile IDs select separate browser storage keys. Never load a local profile in shared mode.
+const $=id=>document.getElementById(id)
+const shared=location.hash.startsWith('#daily=')
+const profileKey='ledgerarc.profiles.v1'
+const pid=shared?'default':new URLSearchParams(location.search).get('profile')||'default'
+const suffix=pid==='default'?'':'.'+pid
+let profiles=[],profileVersion=null,profile={id:'default',name:'My journal',handle:'my-journal'},editingProfile=false
+function validateProfile(p){
+ check(typeof p.name==='string'&&p.name.trim()&&p.name.length<=50&&typeof p.handle==='string'&&/^[A-Za-z0-9_-]{1,32}$/.test(p.handle),'Check profile name and handle.')
+ return {name:p.name,handle:p.handle}
+}
+function setupProfiles(){
+ profileVersion=localStorage.getItem(profileKey)
+ profiles=profileVersion?JSON.parse(profileVersion):[profile]
+ for(const item of profiles){validateProfile(item);check(/^(default|[a-f0-9-]{36})$/.test(item.id),'Invalid profile ID')}
+ profile=profiles.find(item=>item.id===pid)
+ check(profile,'Profile not found on this device.')
+ $('profileSwitch').innerHTML=profiles.map(p=>'<option value="'+esc(p.id)+'" '+(pid===p.id?'selected':'')+'>'+esc(p.name)+' · @'+esc(p.handle)+'</option>').join('')
+}
+function goProfile(id){
+ location.assign(location.pathname+(id==='default'?'':'?profile='+encodeURIComponent(id)))
+}
+$('profileSwitch').onchange=e=>goProfile(e.target.value)
+function openProfile(edit){
+ editingProfile=edit
+ $('profileTitle').textContent=edit?'Edit profile':'New profile'
+ $('displayName').value=edit?profile.name:''
+ $('userHandle').value=edit?profile.handle:''
+ $('profileAlert').textContent=''
+ $('profileDialog').showModal()
+}
+$('profileForm').onsubmit=e=>{
+ e.preventDefault()
+ try{
+  check(!locked&&profileVersion===localStorage.getItem(profileKey),'Reload the journal before editing profiles.')
+  const p=validateProfile({name:$('displayName').value.trim(),handle:$('userHandle').value.trim().replace(/^@/,'')})
+  p.id=editingProfile?pid:crypto.randomUUID()
+  check(!profiles.some(x=>x.id!==p.id&&x.handle.toLowerCase()===p.handle.toLowerCase()),'This handle is already in use.')
+  const next=editingProfile?profiles.map(x=>x.id===pid?p:x):[...profiles,p]
+  localStorage.setItem(profileKey,JSON.stringify(next))
+  goProfile(p.id)
+ }catch(err){$('profileAlert').textContent=err.message}
+}
+function profileSidebar(list){
+ const initials=profile.name.trim().split(/\s+/).slice(0,2).map(x=>Array.from(x)[0]).join('').toUpperCase()
+ const days=list.filter(p=>p.k!=='Missing'&&p.k!=='Holiday')
+ return '<aside class="dailyProfile"><div class="row"><b class="profileAvatar">'+esc(initials)+'</b><div><strong>'+esc(profile.name)+'</strong><p>@'+esc(profile.handle)+'</p></div></div><div class="profileStats"><div><strong>'+days.length+'</strong><p>Days shared</p></div><div><strong>'+days.filter(p=>p.k==='Idle').length+'</strong><p>No trade</p></div></div><div class="manualNote">Manual · Unverified</div></aside>'
+}
+
+const key='ledgerarc.admin.manual.v1'+suffix,form=$('trade'),editor=$('editor'),view=$('view')
 let records=[],saved=null,editing=-1,rows=[],page=0,section='Trades',search='',side='',chartState={chart:'Cumulative'},month='',locked=false
+
+// Daily posts are snapshots. Never put the journal or its references into a public URL.
+const postKey='ledgerarc.daily.v1'+suffix
+let posts=[],postVersion=null,selectedDay=''
+const clock=()=>new Date(Date.now()+19800000).toISOString().slice(11,16)
+const stamp=t=>(+t.slice(0,2)%12||12)+t.slice(2)+(+t.slice(0,2)>=12?' PM':' AM')
+const signed=n=>(n>0?'＋':'')+money(n)
+function checkPosts(list){
+ check(Array.isArray(list)&&list.length<=10000,'Invalid daily reports.')
+ const dates=new Set()
+ for(const p of list){
+  check(typeof p.t==='string'&&date(p.d)<=today()&&!dates.has(p.d)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(p.t)&&['Gross','Net','Manual','Idle','Holiday','Missing'].includes(p.k),'Invalid day or time.')
+  dates.add(p.d)
+  check(Array.isArray(p.items)&&p.items.length<=10000,'Invalid positions.')
+  check(['Idle','Holiday','Missing'].includes(p.k)?p.items.length===0:p.items.length>0,'Invalid report.')
+  for(const i of p.items){
+   check(Array.isArray(i)&&i.length===5&&typeof i[0]==='string'&&i[0].length<=100&&i.slice(1).every(x=>typeof x==='string'&&/^-?\d{1,25}$/.test(x)),'Invalid position.')
+  }
+ }
+ return list.slice().sort((a,b)=>b.d.localeCompare(a.d))
+}
+function savePosts(list){
+ const next=checkPosts(list)
+ check(!locked&&localStorage.getItem(postKey)===postVersion,'Daily reports changed. Reload before editing.')
+ const json=JSON.stringify(next)
+ localStorage.setItem(postKey,json);posts=next;postVersion=json
+}
+const totalPost=p=>sum(p.items.map(i=>BigInt(i[4])))
+function snapshot(d,t,k,amount='',symbol=''){
+ const trades=rows.filter(x=>x.date===d)
+ if(k==='Missing')return {d,t,k,items:[]}
+ if(k==='Idle'||k==='Holiday'){
+  check(!trades.length,'There are trades on this date. Choose a different date or publish their P&L.')
+  return {d,t,k,items:[]}
+ }
+ if(k==='Manual'){
+  check(/^[+-]?\d{1,10}(\.\d{1,2})?$/.test(amount),'Enter a signed amount, for example -1181 or 9369.')
+  const n=paise(amount.replace(/^[+-]/,''))*(amount.startsWith('-')?-1n:1n)
+  return {d,t,k,items:[[symbol.trim()||'Daily total','0','0','0',String(n)]]}
+ }
+ check(trades.length,'Add a trade for this date first, or choose Manual P&L.')
+ const net=trades.every(x=>x.fees!==null)
+ return {d,t,k:net?'Net':'Gross',items:trades.map(x=>{
+  const contract=[x.symbol,x.expiry?day(x.expiry):'',x.strike?fixed(x.strike):'',x.option||''].filter(Boolean).join(' ')
+  return [contract,String(x.qty*(x.side==='BUY'?1:-1)),String(x.entry),String(x.exit),String(gross(x)-(net?x.fees:0n))]
+ })}
+}
+// Omit weekends and explicitly excluded holidays. ISO dates use UTC day boundaries.
+function sequence(list,start,end){
+ const byDay=new Map(list.map(p=>[p.d,p])),result=[]
+ let count=0
+ function flush(){if(count)result.push({gap:count});count=0}
+ for(let ms=Date.parse(end);ms>=Date.parse(start);ms-=86400000){
+  const dt=new Date(ms),d=dt.toISOString().slice(0,10),p=byDay.get(d)
+  if(p){flush();result.push(p)}
+  else if(dt.getUTCDay()%6)count++
+ }
+ flush();return result
+}
+function details(p){
+ if(p.k==='Missing')return '<div class="dayLabel">Manual · Unverified</div><h2>'+day(p.d)+'</h2><div class="dayGap">1 trading day P&Ls not shared</div>'
+ const idle=p.k==='Idle',manual=p.k==='Manual'
+ const intro='<div class="dayLabel">Manual · Unverified</div><h2>'+day(p.d)+', '+stamp(p.t)+' IST</h2>'
+ if(idle)return intro+'<div class="dayIdle">#NoTradeDay<p>No trades were taken on this date.</p></div>'
+ let html=intro+'<p>'+p.k+' P&L</p><strong class="dayTotal '+tone(totalPost(p))+'">'+signed(totalPost(p))+'</strong>'
+ if(p.k==='Gross')html+='<p>Some charges are missing. All positions show gross P&L.</p>'
+ for(const [name,q,a,b,n] of p.items){
+  html+='<article class="dayPosition"><div class="row"><strong class="push">'+esc(name)+'</strong>'+val(BigInt(n))+'</div>'
+  if(!manual)html+='<div class="scroll"><table><thead><tr><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>Booked</th><th>Unbooked</th></tr></thead><tbody><tr><td>'+(BigInt(q)>0?'Buy':'Sell')+'</td><td>'+q.replace('-','')+'</td><td>'+fixed(BigInt(a))+'</td><td>'+fixed(BigInt(b))+'</td><td>'+val(BigInt(n))+'</td><td>₹0</td></tr></tbody></table></div>'
+  html+='</article>'
+ }
+ return html
+}
+function dailyRender(){
+ const from=shared?'':$('from').value,to=shared?'':$('to').value
+ const list=posts.filter(p=>(!from||p.d>=from)&&(!to||p.d<=to))
+ const visible=list.filter(p=>p.k!=='Holiday')
+ const active=visible.find(p=>p.d===selectedDay)||visible.find(p=>p.k!=='Missing')||visible[0]
+ selectedDay=active?.d||''
+ const first=shared?list.at(-1)?.d:from||[...list.map(p=>p.d),...rows.map(x=>x.date).filter(d=>!to||d<=to)].sort()[0]
+ const last=shared?list[0]?.d:to&&to<today()?to:today()
+ const history=first?sequence(list,first,last):[]
+ const tools=shared?'':'<div class="row dayActions">'+btn('publish','＋ Publish day','primary')+btn('timeline','Share timeline','',!active)+'</div><p>Newest first · Weekdays without a post count as unshared. Mark market holidays separately. Links include only published days in the selected range.</p>'
+ const rail=history.map(p=>{
+  if(p.gap)return '<div class="dayGap">'+p.gap+' trading day'+(p.gap===1?'':'s')+' P&Ls not shared</div>'
+  if(p.k==='Missing')return '<button class="dayGap dayRow '+(p===active?'on':'')+'" data-do="pick:'+p.d+'">1 trading day P&Ls not shared</button>'
+  if(p.k==='Holiday')return shared?'':'<div class="dayGap">'+day(p.d)+' · Market closed '+btn('unpost:'+p.d,'Undo')+'</div>'
+  const v=totalPost(p)
+  return '<button data-do="pick:'+p.d+'" class="dayRow '+(p===active?'on':'')+'"><span>'+day(p.d)+'<small>'+day(p.d,{weekday:'long'})+', '+stamp(p.t)+'</small></span>'+(p.k==='Idle'?'<b>#NoTradeDay</b>':'<span><small>Total P&L</small><b class="'+tone(v)+'">'+signed(v)+'</b></span>')+'</button>'
+ }).join('')
+ const actions=shared||!active?'':'<div class="row dayActions">'+btn('shareday','Share day','primary')+btn('publish:'+active.d,'Edit day')+btn('unpost:'+active.d,'Unpublish')+'</div>'
+ const previous=view.querySelector('.dayRail')?.scrollTop||0
+ view.innerHTML=tools+'<div class="dayGrid">'+profileSidebar(list)+'<div class="dayDetail">'+(active?details(active)+actions:'<h2>No published days</h2><p>Publish saved trades, a manual P&L or a no-trade day.</p>')+'</div><div class="dayRail">'+rail+'</div></div>'
+ view.querySelector('.dayRail').scrollTop=previous
+}
+function openDaily(d){
+ const old=posts.find(p=>p.d===d)
+ $('dayForm').reset()
+ $('postDate').max=today()
+ $('postDate').value=d||$('from').value||today()
+ $('postDate').readOnly=!!d
+ $('postTime').value=old?.t||clock()
+ $('postKind').value=old&&['Manual','Idle','Missing'].includes(old.k)?old.k:'Trades'
+ if(old?.k==='Manual'){$('postAmount').value=fixed(totalPost(old));$('postSymbol').value=old.items[0][0]}
+ dailyPreview();$('postDialog').showModal()
+}
+function draftPost(){
+ return snapshot($('postDate').value,$('postTime').value,$('postKind').value,$('postAmount').value.trim(),$('postSymbol').value)
+}
+function dailyPreview(){
+ $('manualInputs').hidden=$('postKind').value!=='Manual'
+ $('postProblem').textContent=''
+ try{
+  const p=draftPost()
+  $('postPreview').textContent=p.k==='Missing'?'1 trading day P&Ls not shared':p.k==='Idle'?'#NoTradeDay':p.k==='Holiday'?'Exclude this date from gaps':p.k+' P&L '+signed(totalPost(p))+(p.k==='Manual'?'':' · '+p.items.length+' trades')
+ }catch(e){$('postPreview').textContent=e.message}
+}
+function shareDays(single){
+ check(!locked,'Data unavailable. Reload before sharing.')
+ const list=posts.filter(p=>single?p.d===selectedDay:(!$('from').value||p.d>=$('from').value)&&(!$('to').value||p.d<=$('to').value))
+ check(list.some(p=>p.k!=='Holiday'),'Choose a range with published days.')
+ // Carry leading and trailing calendar gaps without disclosing unpublished trades.
+ if(!single){
+  const lo=$('from').value||list.at(-1).d
+  const hi=$('to').value&&$('to').value<today()?$('to').value:today()
+  for(const [edge,step] of [[lo,1],[hi,-1]]){
+   const dt=new Date(edge)
+   while(!(dt.getUTCDay()%6))dt.setUTCDate(dt.getUTCDate()+step)
+   const d=dt.toISOString().slice(0,10)
+   if(d>=lo&&d<=hi&&!list.some(p=>p.d===d))list.push({d,t:'00:00',k:'Missing',items:[]})
+  }
+ }
+ const url=location.origin+location.pathname+'#daily='+encodeURIComponent(JSON.stringify({profile:validateProfile(profile),days:list}))
+ check(url.length<60000,'Link too long. Choose a smaller date range.')
+ $('shareURL').value=url
+ $('shareCount').textContent=list.filter(p=>p.k!=='Holiday').length+' published day(s) for @'+profile.handle+'. Anyone with this link can read the included dates, amounts and position details. This snapshot cannot be revoked or updated.'
+ $('copyDaily').textContent='Copy link'
+ $('shareDialog').showModal()
+}
+$('copyDaily').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('shareURL').value);$('copyDaily').textContent='Copied'}
+ catch{$('shareURL').select();$('copyDaily').textContent='Press Ctrl/Cmd + C'}
+}
+$('dayForm').oninput=dailyPreview
+$('dayForm').onsubmit=e=>{
+ e.preventDefault()
+ try{
+  const p=draftPost()
+  if(posts.some(x=>x.d===p.d)&&!confirm('Replace the published entry for '+p.d+'?'))return
+  savePosts([...posts.filter(x=>x.d!==p.d),p]);selectedDay=p.d
+  $('postDialog').close();reset();section='Daily P&L';render()
+ }catch(err){$('postProblem').textContent=err.message}
+}
 
 // Persist only after validating the whole list and checking for concurrent edits.
 function save(next){
  const parsed=validate(next),json=JSON.stringify(next)
+ check(!posts.some(p=>['Holiday','Idle'].includes(p.k)&&parsed.some(t=>t.date===p.d)),'Unpublish the no-trade or holiday entry before adding trades for that date.')
  check(!locked,'Storage is unavailable. Enable local storage to save trades.')
  check(localStorage.getItem(key)===saved,'Data changed in another tab. Reload before editing.')
  localStorage.setItem(key,json);saved=json;records=next;rows=parsed
@@ -149,7 +352,9 @@ function render(){
  if(!locked)$('alert').textContent=''
  const p=report(rows,from,to),a=p.summary
  $('metrics').innerHTML=[['Closed trades',p.trades.length],['Gross P&L',val(a.gross)],['Charges',money(a.fees)],['Net P&L',a.net==null?'—':val(a.net)]].map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('')
- $('tabs').innerHTML=['Trades','Calendar','Performance'].map(x=>btn('view:'+x,x,x===section?'on':'')).join('')
+ $('tabs').innerHTML=['Trades','Daily P&L','Calendar','Performance'].map(x=>btn('view:'+x,x,x===section?'on':'')).join('')
+ $('metrics').hidden=section==='Daily P&L'
+ if(section==='Daily P&L')return dailyRender()
  const basis='<p>'+p.basis+' P&L'+(a.net===null?' · Some charges are unknown.':' · After recorded charges.')+'</p>'
  if(!p.trades.length){view.innerHTML='<div class="blank"><h2>'+(records.length?'No trades in this range':'Add your first closed trade')+'</h2><p>Manual records stay separate from the public demo.</p>'+btn(records.length?'reset':'add',records.length?'Clear filters':'＋ Add trade','primary')+'</div>';return}
  if(section==='Performance'){view.innerHTML=basis+plot(p,chartState)+monthly(p);return}
@@ -169,7 +374,8 @@ form.oninput=preview
 form.onsubmit=e=>{
  e.preventDefault()
  try{const x=Object.fromEntries(new FormData(form)),next=records.slice()
- next[editing<0?next.length:editing]=x;save(next);editor.close();reset();section='Trades';render()}
+ next[editing<0?next.length:editing]=x;save(next);editor.close();reset();section='Trades';render()
+ if(e.submitter?.value==='review'){openDaily();$('postDate').value=x.date;dailyPreview()}}
  catch(err){$('problem').textContent=err.message}
 }
 
@@ -178,12 +384,22 @@ document.onclick=e=>{
  const action=e.target.closest('[data-do]')?.dataset.do;if(!action)return
  const [k,v]=action.split(':')
  try{
+ if(k==='pick'){selectedDay=v;return dailyRender()}
+ if(shared)return
+ if(locked)return
+ if(k==='newProfile'||k==='editProfile')return openProfile(k==='editProfile')
+ if(k==='cancelProfile')return $('profileDialog').close()
+ if(k==='publish')return openDaily(v)
+ if(k==='closePost')return $('postDialog').close()
+ if(k==='closeShare')return $('shareDialog').close()
+ if(k==='shareday'||k==='timeline')return shareDays(k==='shareday')
+ if(k==='unpost'){if(!confirm('Remove this day locally? Existing shared links remain readable.'))return;savePosts(posts.filter(p=>p.d!==v))}
  if(k==='add'||k==='edit')return show(k==='edit'?Number(v):-1)
  if(k==='cancel')return editor.close()
  if(k==='delete'){if(!confirm('Delete the '+rows[v].symbol+' trade from '+rows[v].date+'?'))return;save(records.filter((_,i)=>i!==Number(v)));month=''}
  if(k==='restore')return $('upload').click()
  if(k==='export'){
- const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify({format:key,trades:records},null,2)],{type:'application/json'}));link.download='LedgerArc-Trades-'+today()+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);return
+ const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify({format:'ledgerarc.admin.manual.v1',profile:validateProfile(profile),trades:records,posts},null,2)],{type:'application/json'}));link.download='LedgerArc-Trades-'+today()+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);return
  }
  if(k==='view'){section=v;page=0}
  if(k==='day'){reset();section='Trades';$('from').value=$('to').value=v}
@@ -198,11 +414,33 @@ document.onclick=e=>{
 $('from').onchange=$('to').onchange=()=>{month='';page=0;render()}
 $('upload').onchange=async e=>{
  const file=e.target.files[0];if(!file)return
- try{check(file.size<=8000000,'Backup too large.');const b=JSON.parse(await file.text());check(b.format===key,'Choose a LedgerArc manual trade backup.');validate(b.trades)
- if(!confirm('Replace '+records.length+' local trades with '+b.trades.length+' trades from this backup?'))return
- save(b.trades);reset();section='Trades';render()}
+ try{check(file.size<=8000000,'Backup too large.');const b=JSON.parse(await file.text());check(b.format==='ledgerarc.admin.manual.v1','Choose a LedgerArc manual trade backup.');const imported=validate(b.trades),newPosts=checkPosts(b.posts||[])
+ check(!newPosts.some(p=>['Holiday','Idle'].includes(p.k)&&imported.some(t=>t.date===p.d)),'Conflicting day and trade in backup.')
+ if(!confirm('Replace data in @'+profile.handle+' ('+records.length+' local trades and published days) with '+b.trades.length+' trades and '+newPosts.length+' posts from this backup?'))return
+ const previousPosts=posts
+ savePosts(newPosts)
+ try{save(b.trades)}catch(err){savePosts(previousPosts);throw err}
+ reset();section='Trades';render()}
  catch(err){$('alert').textContent=err.message}finally{e.target.value=''}
 }
 view.onpointermove=e=>{const g=e.target.closest('[data-tip]'),tip=view.querySelector('.tip');if(tip){tip.hidden=!g;if(g){tip.textContent=g.dataset.tip;tip.style.left=Math.max(0,Math.min(tip.parentElement.clientWidth-tip.offsetWidth,e.clientX-tip.parentElement.getBoundingClientRect().left))+'px';tip.style.top='0'}}}
-try{saved=localStorage.getItem(key);records=JSON.parse(saved||'[]');rows=validate(records)}catch(err){locked=true;records=[];$('alert').textContent='Cannot open local storage. Existing data has not been overwritten.'}
+if(shared){
+ // Render before touching private local storage. Only date selection is enabled.
+ document.title='LedgerArc | Shared daily P&L'
+ document.querySelector('.head span').textContent='Daily P&L';$('profileTools').hidden=true;document.body.classList.add('sharedReport')
+ document.querySelector('.lead').innerHTML='<div><h1>Daily P&L</h1><p>Shared snapshot · INR · IST · Manually supplied figures, no broker verification</p></div>'
+ for(const el of document.querySelectorAll('.tools,.note,nav,#metrics'))el.hidden=true
+ try{
+  check(location.hash.length<60000,'Link too long.')
+  const received=JSON.parse(decodeURIComponent(location.hash.slice(7)))
+  if(!Array.isArray(received))profile=validateProfile(received.profile)
+  posts=checkPosts(Array.isArray(received)?received:received.days)
+  check(posts.some(p=>p.k!=='Holiday'),'Empty report.')
+  dailyRender()
+ }catch{view.textContent='This report link is invalid or incomplete.'}
+}else{
+try{setupProfiles();postVersion=localStorage.getItem(postKey);posts=checkPosts(JSON.parse(postVersion||'[]'));saved=localStorage.getItem(key);records=JSON.parse(saved||'[]');rows=validate(records)}catch(err){locked=true;records=[];$('alert').textContent='Cannot open local storage. Check that this profile exists in this browser. Existing data has not been overwritten.'}
 render()
+
+}
+window.addEventListener('hashchange',()=>location.reload())
