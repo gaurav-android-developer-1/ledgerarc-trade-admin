@@ -341,7 +341,7 @@ aside .full{height:40px;flex:none}aside .ident{margin:18px 0 12px}.ident small{f
 .position small b{font-size:14px}.position table{table-layout:fixed;min-width:620px}
 .position th,.position td{padding:0 16px;text-align:right;background:white;font-weight:400;height:48px}
 .position td{background:#f9f9fa;color:#6f7786;font-size:14px;height:51px;border:none}
-.position th:first-child,.position td:first-child{text-align:left;width:29%;overflow:hidden;text-overflow:ellipsis}.position td:first-child{color:#989faa}
+.position th:first-child,.position td:first-child{text-align:left;width:30.5%;overflow:hidden;text-overflow:ellipsis}.position td:first-child{color:#989faa}
 .product{display:inline-block;background:#e8ebef;color:#697383;font-size:10px;line-height:16px;padding:0 5px;margin-right:3px}
 .position sup{font-size:9px;line-height:0}.tradeDetails summary{padding-block:8px}
 .rail{height:calc(100dvh - 114px);max-height:none;overflow:hidden;display:flex;flex-direction:column;align-self:start;background:white}
@@ -590,6 +590,14 @@ function reportTime(p,d){
  const minutes=220+(Date.parse(d.date)/86400000*17)%45
  return Math.floor(minutes/60)+':'+String(minutes%60).padStart(2,'0')+' PM'
 }
+function demoExpiry(date){
+ // Mock calendar only, without exchange holiday adjustments.
+ for(let offset=1;offset<=2;offset++){
+ const end=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+offset,0))
+ end.setUTCDate(end.getUTCDate()-(end.getUTCDay()+5)%7)
+ if(end>=date)return end.toISOString().slice(0,10)
+ }
+}
 function demo(from,to){
  let rows=[],i=0
  for(let d=new Date('2025-04-14');d<=new Date('2026-12-23');d.setUTCDate(d.getUTCDate()+1)){
@@ -600,9 +608,15 @@ function demo(from,to){
  i++
  continue
  }
- const symbol=['NIFTY','RELIANCE','TCS','BANKNIFTY','INFY'][i%5],side=i%3?'BUY':'SELL'
- const entry=BigInt(120000+i*500),qty=50,delta=BigInt(((i*73+i*i*23)%193-77)*100)
- rows.push({date:d.toISOString().slice(0,10),symbol,side,exchange:'NSE',kind:symbol.endsWith('NIFTY')?'FUTURE':'EQUITY',instrument:symbol+' · sample',qty,entry,exit:entry+(side==='BUY'?delta:-delta),fees:3650n,capital:40000000n,duration:12+i%67+' min'});i++
+ // Illustrative option fixtures only. Preserve the original demo P&L and fees.
+ const [symbol,base,step]=[['NIFTY',24500,50],['RELIANCE',1450,10],['TCS',3500,50],['BANKNIFTY',54000,100],['INFY',1550,10]][i%5]
+ const side=i%3?'BUY':'SELL', option=i%2?'PE':'CE'
+ const delta=BigInt(((i*73+i*i*23)%193-77)*100)
+ const strike=base+(i%7-3)*step, spot=(strike+step*((i*13)%19-9)/20).toFixed(2)
+ const exit=BigInt(12000+(i*173)%8500),entry=exit-(side==='BUY'?delta:-delta)
+ const expiry=demoExpiry(d)
+ rows.push({date:d.toISOString().slice(0,10),symbol,side,exchange:'NSE',kind:'OPTION',instrument:symbol,option,expiry,strike:BigInt(strike)*100n,spot,qty:50,entry,exit,fees:3650n,capital:40000000n,duration:12+i%67+' min'});i++
+
  }
  return {id:demoId,slug:'blue-kite',name:'Gaurav Saini',created:'2025-04-13',demo:true,public:true,source:'Sample data',...report(rows.filter(r=>!noTradeTimes[r.date]),from,to,true,Object.keys(noTradeTimes))}
 }
@@ -883,6 +897,11 @@ const contracts={
  '19':['IPCALAB','1594.95','1520 CE','79.90']
 }
 function contractName(row){
+ if(row.example&&row.expiry){
+ const n=Number(row.expiry.slice(-2))
+ const suffix=n>=11&&n<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th')
+ return `<span class="product">NRML</span> ${n}<sup>${suffix}</sup> ${day(row.expiry,{month:'short'})} ${esc(row.contract)}`
+ }
  if(row.expiryLabel==='30 Jun')return '<span class="product">NRML</span> 30<sup>th</sup> Jun '+esc(row.contract)
  if(row.example)return '<span class="product">NRML</span> 26<sup>th</sup> Dec '+esc(row.contract)
  const details=[row.expiry?day(row.expiry):null,row.strike!=null?money(row.strike).replace('₹',''):null,row.option].filter(Boolean).join(' ')
@@ -973,7 +992,13 @@ function dailyReport(p,d){
  }
  if(!p.trades)return html+'<p>Trade details are private.</p>'
  const rows=p.trades.filter(t=>t.date===d.date)
- for(const [symbol,group] of Object.entries(Object.groupBy(rows,t=>t.symbol)))html+=positionCard(symbol,null,group)
+ for(const [symbol,group] of Object.entries(Object.groupBy(rows,t=>t.symbol))){
+ if(p.demo&&group.every(t=>t.spot&&t.expiry&&t.option)){
+ const options=group.map(t=>({...t,example:true,contract:String(BigInt(t.strike)/100n)+' '+t.option,ltp:(Number(t.exit)/100).toFixed(2)}))
+ html+=positionCard(symbol,esc(group[0].spot),options)
+ }else html+=positionCard(symbol,null,group)
+ }
+ if(p.demo)return html
  return html+`<details class="tradeDetails"><summary>Closed trades (${rows.length}) · Return ${d.ret||'—'}</summary>${history(p,{...state,one:d.date})}</details>`
 }
 function profile(p){
