@@ -437,7 +437,7 @@ body:has(#daysDialog[open]){overflow:hidden}
 @media(max-width:1190px){.counts small{letter-spacing:0;gap:2px}}
 @media(max-width:760px){.grid aside .counts{grid-column:1/-1;width:100%;max-width:none}.grid .counts .exampleTick{display:grid}.grid .counts small{font-size:12px;gap:5px}}
 
-header .signButton{width:89px;height:40px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;font:600 12px Roboto,sans-serif;color:#176edc;background:white;border:1px solid #176edc;border-radius:6px}
+header .signButton{text-decoration:none;width:89px;height:40px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;font:600 12px Roboto,sans-serif;color:#176edc;background:white;border:1px solid #176edc;border-radius:6px}
 header .signButton:hover{background:#f5faff}
 header .accountDrop{margin-left:2px;flex:none}
 .accountDrop summary{width:80px;height:48px;justify-content:center;gap:11px;border-radius:8px;cursor:pointer;list-style:none}
@@ -770,7 +770,7 @@ function header(u){
  const p=data?.profile,s=state
  const initials=offline?'GS':u?.name?.split(' ').map(x=>x[0]).join('').slice(0,2)
  const menu=(title,active)=>`<button type="button" data-menu="${title}" data-do="mega:${title}" aria-controls="toolsPanel" aria-expanded="false" class="toolToggle ${active?'current':''}">${title}${ico('down',14)}</button>`
- return `<header>${offline?logo.replace('href="/"','href="https://web.sensibull.com/home"'):logo}<a class="tagline" href="https://web.sensibull.com/verified-pnl/hall-of-fame">Verified By Sensibull</a><nav>${p?menu('Trade',s.tab===2)+menu('Analyse',[0,3,5].includes(s.tab))+`<button data-do="list" class="watchlist">Watchlist <mark>New</mark></button>`+btn('tab:1','Positions',s.tab===1?'current':'')+(p.trades?btn('tab:4','Orders',s.tab===4?'current':''):''):'<a href="/">Daily P&L</a><a href="/me">My P&L</a><a href="/import">Import</a>'}</nav><details class="account accountDrop"><summary aria-label="Account menu">${ico('user',24)}${ico('down',20)}</summary><div>${[
+ return `<header>${offline?logo.replace('href="/"','href="https://web.sensibull.com/home"'):logo}<a class="tagline" href="https://web.sensibull.com/verified-pnl/hall-of-fame">Verified By Sensibull</a><nav>${p?menu('Trade',s.tab===2)+menu('Analyse',[0,3,5].includes(s.tab))+`<button data-do="list" class="watchlist">Watchlist <mark>New</mark></button>`+btn('tab:1','Positions',s.tab===1?'current':'')+(p.trades?btn('tab:4','Orders',s.tab===4?'current':''):''):'<a href="/">Daily P&L</a><a href="/me">My P&L</a><a href="/import">Import</a>'}</nav><a class="signButton" href="${official}/login" rel="noreferrer">${ico('login',16)}Login</a><details class="account accountDrop"><summary aria-label="Account menu">${ico('user',24)}${ico('down',20)}</summary><div>${[
  ['gear','Settings','panel:settings'],['hash','Verified By Sensibull','panel:verified'],['question','FAQ','faq'],['bubble','Help / Support','panel:support'],['globe','About Us','panel:about'],['star','What’s New','panel:news'],['login','Login','panel:login']
  ].map(([icon,label,action])=>`<button type="button" data-do="${action}">${ico(icon)}${label}</button>`).join('')}</div></details></header><div id="toolsPanel" inert><div class="toolPaper"><div class="toolColumns"></div></div></div>`
 }
@@ -799,7 +799,7 @@ function maskProfileName(name){
  }).join(' ')
 }
 function sidebar(p,can){
- const action=offline?btn('copyday','Share Now','primary'):can?btn('share','Share Now','primary'):'<a class="btn primary" href="/settings">Settings</a>'
+ const action=offline? `<a class="btn primary" href="${official}/login" rel="noreferrer">Share Now</a>`:can?btn('share','Share Now','primary'):'<a class="btn primary" href="/settings">Settings</a>'
  const follow=offline?btn('watch',state.watch?'✓ Following':'Follow','full'):p.owner?'<a class="btn full" href="/settings">Edit profile</a>':btn('follow',p.following?'Unfollow':'Follow','full')
  return `<aside><div class="identity"><div class="avatar">${esc(p.name.split(' ').map(x=>x[0]).join('').slice(0,2))}</div><div><b>${esc(p.name)}</b><small>@${p.slug}</small></div><span class="blue">${ico('bars',22)}</span></div>
  <div class="counts"><div><strong>${state.tab===0||referenceView(p)?'<i class="exampleTick"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="m3 9 4 4 8-8" fill="none" stroke="#119864" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>'+(state.tab===0?'--':'461'):'<i>'+ico('bars')+'</i>'+(p.days.length+(p.demo&&state.range==='All'?examples.length:0))}</strong><small>${state.tab===0?'Accuracy':referenceView(p)||p.verified?'Days P&L Verified':'Days recorded'}<button type="button" class="daysInfo" aria-label="${state.tab===0?'About accuracy':'About the day count'}" aria-haspopup="dialog" aria-controls="daysDialog" data-do="daysinfo">${ico('info',15)}</button></small></div><div><strong><i>${ico('people')}</i>${Number(p.followers)+(offline&&state.watch?1:0)}</strong><small>Total Followers</small></div></div>
