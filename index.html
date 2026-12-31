@@ -786,10 +786,9 @@ function brokerCard(p){
  return `<div class="origin">${confirmed?brokerSeal:ico('info',28)}<div><small>${confirmed?'Positions from':'Data source · Unverified'}</small><b>${esc(source)}${confirmed&&source==='Upstox'?upMark:''}</b></div></div>`
 }
 function statusLine(p,d){
- if(offline&&p.demo&&!d.time&&!noTradeTimes[d.date])return `<p class="status">${ico('info',16)}<span>Sample P&L and time</span></p>`
- if(offline&&p.demo)return `<p class="status">${blueCheck}<span> ${d.idle?'Verified #NoTradeDay by Sensibull':'P&L verified by Sensibull'} </span></p>`
- if(!p.demo&&p.verified)return `<p class="status">${blueCheck}<span>P&L verified by LedgerArc</span></p>`
- return `<p class="status">${ico('info',16)} ${p.demo?'Sample P&L · Unverified':esc(p.source)+' · Unverified'}</p>`
+ if(p.demo)return `<p class="status">${ico('info',16)}<span>Demo</span></p>`
+ if(p.verified)return `<p class="status">${blueCheck}<span>P&L verified by LedgerArc</span></p>`
+ return `<p class="status">${ico('info',16)} ${esc(p.source)} · Unverified</p>`
 }
 function maskProfileName(name){
  return name.trim().toUpperCase().split(/\s+/).map((part,i)=>{
