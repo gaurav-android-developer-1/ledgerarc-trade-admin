@@ -530,7 +530,7 @@ header nav>button:hover,header nav .toolToggle:hover,.toolColumns .toolEntry:hov
  .grid aside .sharebox{height:36px}
  .grid aside .sharebox .primary{height:36px}
 }
-.status .sourceReport{display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none}
+.status>span{min-width:0}.status .sourceReport{display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none}
 .status .sourceReport:hover{text-decoration:underline}
 .status .sourceReport svg{flex:none}
 </style><div id="app"></div><script type="module">function check(ok,message='Invalid request',code=400){if(!ok)throw Object.assign(new Error(message),{codeStatus:code})}
@@ -797,8 +797,10 @@ function brokerCard(p){
  return `<div class="origin">${confirmed?brokerSeal:ico('info',28)}<div><small>${confirmed?'Positions from':'Data source · Unverified'}</small><b>${esc(source)}${confirmed&&source==='Upstox'?upMark:''}</b></div></div>`
 }
 function statusLine(p,d){
- if(p.demo&&d.date===juneDemo.date)return `<p class="status"><a class="sourceReport" href="https://web.sensibull.com/verified-pnl/fanged-okra/WVGvNnXHdBOYJC" target="_blank" rel="noopener noreferrer">${blueCheck}<span>P&L verified by Sensibull · Tradefinder.in ↗</span></a><span>· Demo</span></p>`
- if(p.demo)return `<p class="status">${ico('info',16)}<span>Demo</span></p>`
+ if(p.demo){
+ const source=d.date===juneDemo.date?'<a class="sourceReport" href="https://web.sensibull.com/verified-pnl/fanged-okra/WVGvNnXHdBOYJC" target="_blank" rel="noopener noreferrer">Source: Tradefinder.in ↗</a>':''
+ return `<p class="status">${blueCheck}<span>P&amp;L verified by Sensibull&nbsp;(Mockup)</span>${source}</p>`
+ }
  if(p.verified)return `<p class="status">${blueCheck}<span>P&L verified by LedgerArc</span></p>`
  return `<p class="status">${ico('info',16)} ${esc(p.source)} · Unverified</p>`
 }
