@@ -1013,7 +1013,7 @@ async function load(){
  data=result
  const p=result.profile
  if(p&&state.tab===2){
- if(p.demo&&state.range==='All'&&!state.date)state.date=offline?'2024-12-02':'2024-12-05'
+ if(p.demo&&state.range==='All'&&!state.date)state.date=p.days.at(-1)?.date
  if(p.demo&&examples.some(x=>x.date===state.date))state.page=pages(p)-1
  else if(state.date)state.page=Math.max(0,Math.floor((p.days.length-1-p.days.findIndex(x=>x.date===state.date))/25))
  }
