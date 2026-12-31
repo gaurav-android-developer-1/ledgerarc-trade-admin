@@ -361,6 +361,10 @@ aside .full{height:40px;flex:none}aside .ident{margin:18px 0 12px}.ident small{f
 .origin b{display:flex;align-items:center;gap:7px;line-height:20px;letter-spacing:.25px}
 .sampleFlag{font:500 11px/17px Roboto,sans-serif;letter-spacing:.12px;color:#775213;background:#ffefc8;border:1px solid #f5d88e;border-radius:4px;padding:0 5px;white-space:nowrap}
 .origin .sampleFlag{margin-left:auto}
+.ident .origin{background:#f1fbf7;border-color:#d3ebe3;border-radius:8px;gap:14px}
+.ident .origin small{display:block;line-height:20px;margin:0 0 4px}
+.ident .origin b{font:500 14px/20px Roboto,sans-serif;color:#344054}
+.origin .brokerDemo{font:400 12px/20px Roboto,sans-serif;color:#475467;letter-spacing:0}
 @media(max-width:1190px){.ident .origin{padding-inline:8px;gap:6px}.origin .sampleFlag{font-size:10px;padding-inline:3px}}
 .dayWrap{position:relative}
 .dayWrap .dailyValue small{justify-content:flex-end}
@@ -805,7 +809,7 @@ const upMark='<svg class="upMark" width="18" height="13" viewBox="0 0 18 13" fil
 const referenceView=p=>offline&&p.demo&&(state.tab===1||(state.tab===2&&['2024-12-02','2024-12-05'].includes(state.date)))
 function brokerCard(p){
  // The sample profile's source card is independent of the selected report.
- if(p.demo)return `<div class="origin">${brokerSeal}<div><small>Sample positions</small><b>Upstox${upMark}</b></div></div>`
+ if(p.demo)return `<div class="origin">${brokerSeal}<div><small>Positions from</small><b>Upstox${upMark}<span class="brokerDemo">(Demo)</span></b></div></div>`
  const confirmed=p.verified&&p.broker
  const source=confirmed?p.broker:p.source
  return `<div class="origin">${confirmed?brokerSeal:ico('info',28)}<div><small>${confirmed?'Positions from':'Data source · Unverified'}</small><b>${esc(source)}${confirmed&&source==='Upstox'?upMark:''}</b></div></div>`
